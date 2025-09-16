@@ -1,5 +1,8 @@
 // service/auth_service.ts
 // ✅ Pure dummy service (no fetch). Matches your original types & shape.
+// import {APP_BASE_URL, KEY} from '@env';
+import * as Device from "expo-device";
+import { AES } from "react-native-crypto-js";
 
 export interface User {
   id: string;
@@ -11,9 +14,9 @@ export interface User {
 
 export interface AuthData {
   user: User;
-  authToken: string;        // used by your context after OTP
+  authToken: string; // used by your context after OTP
   checkFacial: boolean;
-  requiresOtp?: boolean;    // used by your login screen to show the OTP modal
+  requiresOtp?: boolean; // used by your login screen to show the OTP modal
 }
 
 export interface AuthResponseSuccess {
@@ -33,6 +36,8 @@ export type AuthResponse = AuthResponseSuccess | AuthResponseError;
 export interface LoginPayload {
   email: string;
   password: string;
+  deviceType?: string;
+  deviceId?: string;
 }
 
 export interface VerifyOtpPayload {
@@ -46,58 +51,85 @@ const VALID_EMAIL = "test@uba.com";
 const VALID_PASSWORD = "password123";
 const FAKE_TOKEN = "12345678";
 
+const BaseUrl: string = process.env.EXPO_PUBLIC_API_URL!;
 // ---- LOGIN (no network) ----
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
-  const email = payload.email?.trim().toLowerCase();
-  const password = payload.password;
-
-  if (email === VALID_EMAIL && password === VALID_PASSWORD) {
-    // Tell the UI to open the OTP modal
-    return {
-      success: true,
-      message: "OTP required",
-      data: {
-        user: {
-          id: "u1",
-          name: "Test UBA",
-          email: VALID_EMAIL,
-          newUser: false,
-        },
-        authToken: "",          // empty on purpose until OTP is verified
-        checkFacial: false,
-        requiresOtp: true,
+  try {
+    console.log(BaseUrl);
+    const email = payload.email?.trim().toLowerCase();
+    payload.password = AES.encrypt(
+      payload.password,
+      process.env.EXPO_PUBLIC_KEY
+    ).toString();
+    payload.deviceType = "mobile";
+    payload.deviceId = Device.modelId;
+    console.log(payload, Device.osVersion);
+    const res = await fetch(`${BaseUrl}/auth/login`, {
+      headers: {
+        "Content-Type": "application/json",
+        "allow-access": "true",
       },
-    };
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json();
+
+    console.log(data);
+    return data;
+  } catch (error) {
+    console.error(error);
   }
 
-  return { success: false, message: "Invalid credentials" };
+  // if (email === VALID_EMAIL && password === VALID_PASSWORD) {
+  //   // Tell the UI to open the OTP modal
+  //   return {
+  //     success: true,
+  //     message: "OTP required",
+  //     data: {
+  //       user: {
+  //         id: "u1",
+  //         name: "Test UBA",
+  //         email: VALID_EMAIL,
+  //         newUser: false,
+  //       },
+  //       authToken: "", // empty on purpose until OTP is verified
+  //       checkFacial: false,
+  //       requiresOtp: true,
+  //     },
+  //   };
+  // }
+
+  // return { success: false, message: "Invalid credentials" };
 }
 
 // ---- VERIFY OTP (no network) ----
-export async function verifyOtp(payload: VerifyOtpPayload): Promise<AuthResponse> {
-  const email = payload.email?.trim().toLowerCase();
-  const token = payload.token;
+export async function verifyOtp(
+  payload: VerifyOtpPayload
+): Promise<AuthResponse> {
+  try {
+    const email = payload.email;
+    const token = payload.token;
+    console.log(payload);
 
-  // Accept any 8-digit code (you use Array.from({ length: 8 }) in the UI)
-  const isEightDigits = /^[0-9]{8}$/.test(token);
+    // Accept any 8-digit code (you use Array.from({ length: 8 }) in the UI)
+    const isEightDigits = /^[0-9]{8}$/.test(token);
 
-  if (email === VALID_EMAIL && isEightDigits) {
-    return {
-      success: true,
-      message: "OTP verified",
-      data: {
-        user: {
-          id: "u1",
-          name: "Test UBA",
-          email: VALID_EMAIL,
-          newUser: false,
-        },
-        authToken: FAKE_TOKEN,   // now you’ll store this in context
-        checkFacial: false,
-        requiresOtp: false,
+    // if (!isEightDigits) {
+    //   return
+    // }
+    const res = await fetch(`${BaseUrl}/auth/verifyauth`, {
+      headers: {
+        "Content-Type": "application/json",
+        "allow-access": "true",
       },
-    };
-  }
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
 
-  return { success: false, message: "Invalid OTP" };
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    console.error(error);
+  }
 }

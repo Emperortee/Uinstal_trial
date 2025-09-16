@@ -1,27 +1,26 @@
 // app/(auth)/login.tsx
-import React, { useState, useRef, useEffect } from "react";
+import { icons } from "@/constants/icons";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  BackHandler,
+  Image,
+  Linking,
+  Modal,
+  Pressable,
+  SafeAreaView,
   Text,
   TextInput,
   TouchableOpacity,
-  Modal,
-  Alert,
-  ActivityIndicator,
-  SafeAreaView,
-  Pressable,
-  Linking,
-  Image,
-  BackHandler,
+  View,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
-import { useRouter } from "expo-router";
-import * as Device from "expo-device";
-import { icons } from "@/constants/icons";
 import EastIcon from "../../assets/east.svg";
-import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../hooks/useAuth";
-import { login, verifyOtp, AuthResponse } from "../../service/auth_service";
+import { AuthResponse, login, verifyOtp } from "../../service/auth_service";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -116,18 +115,8 @@ export default function LoginScreen() {
     try {
       const result: AuthResponse = await login({ email, password });
 
-      if (result.success && result.data) {
-        if (result.data.requiresOtp) {
-          setOtpVisible(true);
-        } else {
-          setUser(result.data.user);
-          setToken(result.data.authToken);
-          setCheckFacial(result.data.checkFacial);
-          router.replace("/(main)/(home)/dashboard");
-        }
-      } else {
-        setError(result.message || "Invalid credentials");
-      }
+      if (result.success) setOtpVisible(true);
+      else setError(result.message || "Invalid credentials");
     } catch (err: any) {
       setError("Login error: " + (err?.message || "Unknown error"));
     } finally {
@@ -151,15 +140,11 @@ export default function LoginScreen() {
     const payload = {
       email,
       token: otp,
-      deviceId:
-        Device.osInternalBuildId ??
-        Device.osBuildId ??
-        Device.deviceName ??
-        "unknown",
     };
 
     try {
       const result: AuthResponse = await verifyOtp(payload);
+      console.log(result);
 
       if (result.success && result.data) {
         if (result.data.user.newUser) {
@@ -180,7 +165,7 @@ export default function LoginScreen() {
         } else {
           setUser(result.data.user);
           setToken(result.data.authToken);
-          setCheckFacial(result.data.checkFacial);
+          // setCheckFacial(result.data.checkFacial);
           setOtpVisible(false);
           router.replace("/(main)/(home)/dashboard");
         }
@@ -202,115 +187,115 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="always"
         contentContainerStyle={{ flexGrow: 1 }}
       >
-      {/* 🔹 Header with back arrow + logo */}
- <View className="flex-1 bg-white px-3 py-14">
-      {/* UBA Logo */}
-      <View className="items-end mb-2 mr-3">
-        <Image
-          source={icons.welcome}
-          style={{ width: 80, height: 40 }}
-          resizeMode="contain"
-        />
-      </View>
-
-      {/* Back Arrow */}
-      <View className="mb-12 mr-auto pl-4">
-        <TouchableOpacity onPress={() => router.back()}>
-          <View className="mt-auto self-end">
-              <EastIcon width={24} height={24} />
-            </View>
-        </TouchableOpacity>
-      </View>
-
-
-        {/* 🔹 Login Form */}
-        <View className="flex-1 px-5 mt-12">
-          <Text className="text-3xl font-semibold text-black font-montserrat mb-1">
-            Login
-          </Text>
-          <Text className="text-gray-700 font-medium text-sm mb-12">
-            Enter your details to login
-          </Text>
-
-          {validError ? (
-            <View className="flex-row items-center p-3 mb-4 bg-red-50 rounded-md">
-              <Ionicons name="warning-outline" size={18} color="red" />
-              <Pressable
-                onPress={() => {
-                  if (link.trim()) openURL("https:" + link);
-                }}
-              >
-                <Text className="text-red-600 text-sm font-medium pl-2 underline">
-                  {validError}
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {/* Email */}
-          <Text className="text-black mb-2 font-medium">Email address</Text>
-          <TextInput
-            className="border border-gray-300 rounded-lg px-3 py-3 mb-5"
-            placeholder="Email address"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={(text) => {
-              setEmail(text.trim());
-              handleValidEmail(text);
-            }}
-          />
-
-          {/* Password */}
-          <Text className="text-black mb-2 font-medium">Password</Text>
-          <View className="flex-row items-center border border-gray-300 rounded-lg px-2 mb-3">
-            <TextInput
-              className="flex-1 py-3"
-              placeholder="Password"
-              secureTextEntry={!showPassword}
-              value={password}
-              onChangeText={(text) => {
-                setPassword(text);
-                validatePassword(text);
-              }}
-              autoCapitalize="none"
+        {/* 🔹 Header with back arrow + logo */}
+        <View className="flex-1 bg-white px-3 py-14">
+          {/* UBA Logo */}
+          <View className="items-end mb-2 mr-3">
+            <Image
+              source={icons.welcome}
+              style={{ width: 80, height: 40 }}
+              resizeMode="contain"
             />
-            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-              <Ionicons
-              name={showPassword ? "eye-off" : "eye"}
-              size={14}
-              color="gray"
-              className="mr-2" 
-              />
+          </View>
 
+          {/* Back Arrow */}
+          <View className="mb-12 mr-auto pl-4">
+            <TouchableOpacity onPress={() => router.back()}>
+              <View className="mt-auto self-end">
+                <EastIcon width={24} height={24} />
+              </View>
             </TouchableOpacity>
           </View>
 
-          {/* Forgot password - aligned like screenshot */}
-          <View className="flex-row justify-end mb-10">
-            <Text className="text-xs text-gray-700">Forgot password? </Text>
-            <Text className="text-xs text-gray-700">Click </Text>
-            <Pressable onPress={() => router.push("../(auth)/forgot-password")}>
-              <Text className="text-xs font-bold text-gray-800">Here</Text>
-            </Pressable>
-            <Text className="text-xs text-gray-700"> to reset</Text>
-          </View>
+          {/* 🔹 Login Form */}
+          <View className="flex-1 px-5 mt-12">
+            <Text className="text-3xl font-semibold text-black font-montserrat mb-1">
+              Login
+            </Text>
+            <Text className="text-gray-700 font-medium text-sm mb-12">
+              Enter your details to login
+            </Text>
 
-          {/* Login button */}
-          <TouchableOpacity
-            className={`bg-red-700 py-4 rounded-lg items-center ${
-              loading ? "opacity-70" : ""
-            }`}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text className="text-white text-base font-bold">Login</Text>
-            )}
-          </TouchableOpacity>
-        </View>
+            {validError ? (
+              <View className="flex-row items-center p-3 mb-4 bg-red-50 rounded-md">
+                <Ionicons name="warning-outline" size={18} color="red" />
+                <Pressable
+                  onPress={() => {
+                    if (link.trim()) openURL("https:" + link);
+                  }}
+                >
+                  <Text className="text-red-600 text-sm font-medium pl-2 underline">
+                    {validError}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {/* Email */}
+            <Text className="text-black mb-2 font-medium">Email address</Text>
+            <TextInput
+              className="border border-gray-300 rounded-lg px-3 py-3 mb-5"
+              placeholder="Email address"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text.trim());
+                handleValidEmail(text);
+              }}
+            />
+
+            {/* Password */}
+            <Text className="text-black mb-2 font-medium">Password</Text>
+            <View className="flex-row items-center border border-gray-300 rounded-lg px-2 mb-3">
+              <TextInput
+                className="flex-1 py-3"
+                placeholder="Password"
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  validatePassword(text);
+                }}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                <Ionicons
+                  name={showPassword ? "eye-off" : "eye"}
+                  size={14}
+                  color="gray"
+                  className="mr-2"
+                />
+              </TouchableOpacity>
+            </View>
+
+            {/* Forgot password - aligned like screenshot */}
+            <View className="flex-row justify-end mb-10">
+              <Text className="text-xs text-gray-700">Forgot password? </Text>
+              <Text className="text-xs text-gray-700">Click </Text>
+              <Pressable
+                onPress={() => router.push("../(auth)/forgot-password")}
+              >
+                <Text className="text-xs font-bold text-gray-800">Here</Text>
+              </Pressable>
+              <Text className="text-xs text-gray-700"> to reset</Text>
+            </View>
+
+            {/* Login button */}
+            <TouchableOpacity
+              className={`bg-red-700 py-4 rounded-lg items-center ${
+                loading ? "opacity-70" : ""
+              }`}
+              onPress={handleLogin}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text className="text-white text-base font-bold">Login</Text>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
       </KeyboardAwareScrollView>
 
@@ -324,10 +309,10 @@ export default function LoginScreen() {
         <View className="flex-1 bg-black/50 justify-center items-center -mx-2">
           <View className="w-10/12 bg-layoutBg rounded-md p-5 min-h-[26rem] items-center relative">
             <TouchableOpacity
-              className="bg-red-700 rounded-full w-7 h-7 items-center justify-center absolute -top-2 -right-0"
+              className="bg-red-700 rounded-full px-2.5 py-1 items-center justify-center absolute -top-2 -right-2"
               onPress={() => setOtpVisible(false)}
             >
-              <Text className="text-white text-lg">✕</Text>
+              <Text className="text-white text-lg font-bold">✕</Text>
             </TouchableOpacity>
 
             <Text className="text-2xl font-bold mt-16">Validate Token</Text>
